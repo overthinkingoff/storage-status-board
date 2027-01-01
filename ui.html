@@ -1,0 +1,56 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>저장장치 상태판</title>
+<style>
+:root{color-scheme:light dark;--bg:#f5f6f8;--paper:#fff;--ink:#1b2430;--muted:#576575;--line:#e2e7eb;--good:#21815c;--warn:#976000;--bad:#bf3037;--unknown:#6d7987}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1100px;margin:auto;padding:22px}header{display:flex;align-items:center;justify-content:space-between;gap:10px}h1{font-size:28px;letter-spacing:-.6px;margin:0}button{border:1px solid var(--line);background:var(--paper);color:var(--ink);border-radius:10px;padding:11px 13px;cursor:pointer;min-height:44px}button:disabled{opacity:.55}.meta{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--muted);margin:6px 0 16px}.badge{color:var(--ink);font-weight:700}.overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:18px}.metric{min-width:0;background:var(--paper);border:1px solid var(--line);border-radius:14px;padding:14px}.metric small{color:var(--muted);display:block;font-size:14px}.metric strong{font-size:26px;display:block;margin-top:4px;overflow-wrap:anywhere}.group-title{font-size:16px;font-weight:700;color:var(--muted);margin:19px 0 8px}#cards section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:start}.card{--state:var(--unknown);background:var(--paper);border:1px solid var(--line);border-radius:14px;overflow:hidden;min-width:0}.card.ok{--state:var(--good)}.card.warn{--state:var(--warn)}.card.bad{--state:var(--bad)}summary{cursor:pointer;list-style:none;padding:15px;outline-offset:-3px;min-height:44px}summary::-webkit-details-marker{display:none}summary:focus-visible,button:focus-visible{outline:3px solid #5d94e7;outline-offset:-3px}.top{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:18px;font-weight:650}.chevron{color:var(--muted);font:22px system-ui;line-height:1;transform:rotate(0deg)}details[open] .chevron{transform:rotate(90deg)}.value{display:flex;align-items:baseline;justify-content:space-between;gap:8px;margin-top:10px;flex-wrap:wrap}.value strong{font-size:30px;letter-spacing:-.4px}.value small{color:var(--state);font-weight:650;font-size:14px}.sub{color:var(--muted);font-size:15px;margin-top:4px;line-height:1.5}.meter{display:block;width:100%;height:7px;border:0;margin-top:10px;background:var(--line);border-radius:20px;overflow:hidden}.fill{display:block;height:100%;width:100%;transform-origin:left center;background:var(--state);border-radius:20px}.details{border-top:1px solid var(--line);padding:14px 15px;overflow-wrap:anywhere}dl{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:8px;margin:0}dt{color:var(--muted);font-size:15px}dd{margin:0;text-align:right;font-size:15px}p{color:var(--muted);font-size:14px;line-height:1.6;margin:10px 0 0}.alert{font-size:12px;color:var(--bad);margin-top:8px;line-height:1.5}.help{margin-top:15px;border:1px solid var(--line);border-radius:12px;background:var(--paper);font-size:13px}.help summary{font-weight:650}.help p{margin:0 0 8px}.critical{color:var(--muted);font-size:14px;margin-top:12px;line-height:1.5}.danger{color:var(--bad);font-weight:700}@media(max-width:620px){main{padding:15px}h1{font-size:25px}.metric{padding:9px}.metric small{font-size:12px}.metric strong{font-size:19px}.value strong{font-size:28px}#cards section{grid-template-columns:1fr}.overview{gap:6px}}@media(prefers-color-scheme:dark){:root{--bg:#12181f;--paper:#1d2731;--ink:#e9eef4;--muted:#aebac7;--line:#344253;--good:#66d2a7;--warn:#f2bd62;--bad:#ff8c92;--unknown:#aebac7}}
+</style></head><body><main><header><h1>저장장치 상태판</h1><button type="button" id="refresh" aria-label="새로고침">↻ 새로고침</button></header><div class="meta"><span class="badge" id="mode">확인 중</span><span>·</span><span id="status" role="status">수집 중…</span></div>
+<div class="overview" id="overview" aria-label="핵심 상태"></div><div id="cards"></div><p class="critical">읽기 전용 · 온도 미지원은 측정 불가 · 용량 경고는 고장 판정이 아닙니다.</p><details class="help"><summary>사용법 · 버전 및 제한 사항</summary><div class="details"><p>카드를 클릭하거나 키보드 Enter/Space 키로 상세 내용을 엽니다. 볼륨 번호는 바뀔 수 있고, 논리 볼륨과 물리 장치 용량은 중복될 수 있어 합산하지 않습니다.</p><p>v0.1.0 Preview · 데이터 외부 전송, 복사 제어, 포맷, 복구 없음. Windows 하드웨어 미검증. 자세한 안내 및 라이선스 상태는 배포 폴더 USER_GUIDE.md와 LICENSE 및 THIRD_PARTY_NOTICES.md를 참고하세요.</p></div></details>
+</main><script>
+const box=document.getElementById('cards'),overview=document.getElementById('overview'),status=document.getElementById('status'),mode=document.getElementById('mode'),refresh=document.getElementById('refresh');let pending=false;const NA='측정 불가';
+function add(parent,tag,text,cls){const e=document.createElement(tag);if(text!==undefined)e.textContent=String(text);if(cls)e.className=cls;parent.appendChild(e);return e}
+const val=(c,k)=>c?.rows?.find(row=>row[0]===k)?.[1]??NA;
+const isPhysical=c=>c.title.startsWith('물리 저장장치 ')&&!c.title.includes('현황');
+const isLogical=c=>c.title==='내장 볼륨'||c.title.startsWith('추가 로컬 볼륨 ')||c.title.startsWith('논리 볼륨 ')||c.title.startsWith('볼륨 ')&&!c.title.includes('현황');
+const isConnect=c=>c.title.includes('연결 현황');
+const isCopy=c=>c.title==='복사 진행';
+function pct(c){return typeof c.percent==='number'&&Number.isFinite(c.percent)?c.percent:null}
+function summary(c){let value=NA,sub='',label=c.state==='unknown'?'미확인':c.state==='warn'?'주의':c.state==='bad'?'확인 필요':'측정됨';
+ if(isLogical(c)){value=val(c,'여유')===NA?NA:val(c,'여유')+' 남음';sub='전체 '+val(c,'전체')+' · '+(pct(c)===null?'사용률 미확인':pct(c).toFixed(1)+'% 사용');if(c.state==='ok')label='용량 여유';}
+ else if(isPhysical(c)){value=val(c,'용량');sub='온도 '+val(c,'장치 온도');label=val(c,'건강 상태');if(c.state==='unknown')label='건강 미확인';}
+ else if(isCopy(c)){value=pct(c)===null?'상태 미확인':pct(c).toFixed(1)+'%';sub=val(c,'상태');if(c.state==='ok')label='보고됨';if(c.stale)label='갱신 지연';}
+ else if(c.title==='CPU 온도'||c.gpu_temperature){value=val(c,c.gpu_temperature?'GPU 온도':'CPU 온도');sub=c.gpu_temperature?'GPU 사용률 '+val(c,'GPU 사용률'):'CPU 패키지 센서';if(c.state==='ok')label='센서 보고됨';}
+ else if(isConnect(c)){value=val(c,'조회된 로컬 볼륨');if(value===NA)value=val(c,'논리 볼륨 목록');if(value!==NA)value=value+'개';sub=val(c,'물리 장치 목록')===NA?'목록 기준':'물리 '+val(c,'물리 장치 목록')+'개';if(c.state==='ok')label='목록 조회됨';}
+ else if(pct(c)!==null){value=pct(c).toFixed(1)+'%';sub=c.title==='CPU'?'사용률':('전체 '+val(c,'전체'));}
+ else if(c.title==='열 상태'){value=val(c,'OS 열 압박 단계');sub='센서 온도 '+val(c,'센서 온도');}
+ else if(c.title==='전원'){value=val(c,'배터리');sub=val(c,'전원');}
+ else if(c.title==='열·전원'){value=NA;sub='센서·전원 미지원';}
+ else{value=c.state==='ok'?'조회됨':'일부 미확인';}
+ return {value,sub,label};
+}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function animateFill(fill,from,to,delay){fill.getAnimations().forEach(a=>a.cancel());fill.style.transform='scaleX('+to/100+')';if(reduced.matches||from===to)return;
+ fill.animate([{transform:'scaleX('+from/100+')'},{transform:'scaleX('+to/100+')'}],{duration:550,delay:Math.min(50,delay),fill:'backwards',easing:'cubic-bezier(0.2,0,0,1)'});
+}
+function meter(s,c,previous,index){const value=pct(c),bar=add(s,'div',undefined,'meter');bar.setAttribute('role','progressbar');bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax','100');bar.setAttribute('aria-valuenow',value);bar.setAttribute('aria-label',c.title+' 진행률 또는 사용률');const fill=add(bar,'span',undefined,'fill');fill.dataset.target=value;const old=previous.get(c.title);animateFill(fill,old??0,value,index===0?0:Math.min(50,index*15));}
+function render(data){const previous=new Map([...box.querySelectorAll('.card .fill')].map(f=>[f.closest('details').dataset.key,Number(f.dataset.target)]));let meterIndex=0;const opened=new Set([...box.querySelectorAll('details[open]')].map(e=>e.dataset.key)),focused=document.activeElement?.closest?.('details[data-key]')?.dataset.key;
+ const cards=(data.cards||[]).map(c=>(data.stale||data.collecting)?{...c,state:'unknown',percent:null,temperature_c:null}:c),vol=cards.filter(isLogical),physical=cards.filter(isPhysical),conn=cards.find(isConnect),primary=vol.find(c=>c.title==='내장 볼륨')||vol[0],temps=(physical.length?physical:vol).filter(c=>typeof c.temperature_c==='number'&&Number.isFinite(c.temperature_c));
+ overview.replaceChildren();
+ function metric(n,v){const e=add(overview,'div',undefined,'metric');add(e,'small',n);add(e,'strong',v)}
+ metric('첫 볼륨 전체',primary?val(primary,'전체'):NA);const count=conn?(val(conn,'조회된 로컬 볼륨')===NA?val(conn,'논리 볼륨 목록'):val(conn,'조회된 로컬 볼륨')):(vol.length||NA);
+ metric('조회 볼륨',count===NA?NA:count+'개');metric('저장장치 최고 온도',temps.length?Math.max(...temps.map(c=>c.temperature_c))+' °C':NA);
+ box.replaceChildren();
+ for(const [title,items] of [['저장장치',cards.filter(c=>isLogical(c)||isPhysical(c)||isConnect(c))],['복사 진행',cards.filter(isCopy)],['시스템',cards.filter(c=>!isLogical(c)&&!isPhysical(c)&&!isConnect(c)&&!isCopy(c))]]){
+  if(!items.length)continue;add(box,'h2',title,'group-title');const group=add(box,'section');group.setAttribute('aria-label',title);
+  for(const c of items){let state=['ok','warn','bad','unknown'].includes(c.state)?c.state:'unknown';const d=add(group,'details',undefined,'card '+state);d.dataset.key=c.title;d.open=opened.has(c.title);const s=add(d,'summary'),top=add(s,'div',undefined,'top');add(top,'span',c.title);const arrow=add(top,'span','›','chevron');arrow.setAttribute('aria-hidden','true');const q=summary(c),v=add(s,'div',undefined,'value');add(v,'strong',q.value);add(v,'small',q.label);if(q.sub)add(s,'div',q.sub,'sub');
+  if(pct(c)!==null)meter(s,c,previous,meterIndex++);
+  if(c.state==='bad'||(isCopy(c)&&c.stale))add(s,'div',isCopy(c)?'진행 상태를 확인하세요.':'상세 상태를 확인하세요.','alert');
+  const inside=add(d,'div',undefined,'details'),list=add(inside,'dl');for(const [k,value] of c.rows){add(list,'dt',k);add(list,'dd',value??NA)}if(c.note)add(inside,'p',c.note);s.addEventListener('click',()=>{if(!d.open&&!reduced.matches)requestAnimationFrame(()=>{if(d.open)inside.animate([{opacity:.65,transform:'translateY(-3px)'},{opacity:1,transform:'translateY(0)'}],{duration:170,easing:'cubic-bezier(0.2,0,0,1)'})})});if(focused===c.title)s.focus({preventScroll:true});
+  }
+ }
+}
+async function tick(force=false){if(pending)return;pending=true;refresh.disabled=true;const stop=new AbortController(),t=setTimeout(()=>stop.abort(),23000);
+ try{const res=await fetch('/api?refresh=1',{cache:'no-store',signal:stop.signal});if(!res.ok)throw Error();const data=await res.json();
+ mode.textContent=({demo:'합성 예시 · 실제 값 아님',mac:'macOS','windows-demo':'Windows 합성 예시 · 실제 값 아님','windows-preview':'Windows 미검증 Preview','mac-demo':'macOS 합성 예시 · 실제 값 아님'})[data.mode]||NA;
+ render(data);status.className=data.stale||data.collecting?'danger':'';status.textContent=data.age===null?'수집 지연 · 다시 확인 가능':('확인 '+new Date(Date.now()-data.age*1000).toLocaleTimeString()+(data.stale||data.collecting?' · 이전 값/갱신 지연':' · 새로고침 가능'));
+ }catch(e){status.className='danger';status.textContent='연결 불가 · 이전 값입니다.';}
+ clearTimeout(t);pending=false;refresh.disabled=false;
+}refresh.addEventListener('click',()=>tick(true));tick();
+</script></body></html>

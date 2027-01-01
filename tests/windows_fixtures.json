@@ -1,0 +1,644 @@
+[
+  {
+    "name": "healthy_all",
+    "raw": [
+      {
+        "p": "meta",
+        "s": "ok",
+        "r": [
+          {
+            "t": 1000
+          }
+        ]
+      },
+      {
+        "p": "memory",
+        "s": "ok",
+        "r": [
+          {
+            "freeKiB": 4194304,
+            "totalKiB": 16777216
+          }
+        ]
+      },
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": 37,
+            "logical": 16
+          }
+        ]
+      },
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "fixed",
+            "size": 1000,
+            "free": 250
+          }
+        ]
+      },
+      {
+        "p": "disks",
+        "s": "ok",
+        "r": [
+          {
+            "media": "SSD",
+            "health": "Healthy",
+            "size": 2000,
+            "tempC": 41
+          }
+        ]
+      }
+    ],
+    "cards": 2,
+    "expect": {
+      "stale": false,
+      "memory.total_bytes": 17179869184,
+      "memory.used_pct": 75.0,
+      "cpu.load_pct": 37,
+      "storage.0.used_pct": 75.0,
+      "storage.1.kind": "ssd",
+      "storage.1.free_bytes": null,
+      "storage.1.temp_c": 41
+    }
+  },
+  {
+    "name": "empty_output",
+    "raw": [],
+    "cards": 0,
+    "expect": {
+      "stale": true,
+      "providers.memory": "missing",
+      "providers.disks": "missing",
+      "cpu.load_pct": null
+    }
+  },
+  {
+    "name": "null_rows",
+    "raw": [
+      {
+        "p": "memory",
+        "s": "ok",
+        "r": null
+      },
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          null
+        ]
+      },
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": null
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "memory.total_bytes": null,
+      "cpu.logical_processors": null
+    }
+  },
+  {
+    "name": "singleton_object",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": {
+          "kind": "fixed",
+          "size": 100,
+          "free": 50
+        }
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.used_pct": 50.0
+    }
+  },
+  {
+    "name": "ps51_wrapped_array",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": {
+          "value": [
+            {
+              "kind": "fixed",
+              "size": 100,
+              "free": 50
+            }
+          ],
+          "Count": 1
+        }
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.total_bytes": 100
+    }
+  },
+  {
+    "name": "malformed_line_keeps_others",
+    "raw": [
+      "{\"p\":\"memory\",\"s\":\"ok\"",
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "fixed",
+            "size": 100,
+            "free": 50
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "providers.memory": "missing",
+      "providers.volumes": "ok"
+    }
+  },
+  {
+    "name": "numeric_overflow",
+    "raw": [
+      "{\"p\":\"volumes\",\"s\":\"ok\",\"r\":[{\"kind\":\"fixed\",\"size\":1e400,\"free\":1},{\"kind\":\"fixed\",\"size\":1180591620717411303424,\"free\":1}]}"
+    ],
+    "cards": 2,
+    "expect": {
+      "storage.0.total_bytes": null,
+      "storage.1.total_bytes": null,
+      "storage.1.used_pct": null
+    }
+  },
+  {
+    "name": "network_and_optical_excluded",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "network",
+            "size": 9,
+            "free": 1
+          },
+          {
+            "kind": "remote",
+            "size": 9,
+            "free": 1
+          },
+          {
+            "kind": "cd-rom",
+            "size": 9,
+            "free": 0
+          },
+          {
+            "kind": "fixed",
+            "size": 100,
+            "free": 50
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.id": "volume-1",
+      "storage.0.total_bytes": 100
+    }
+  },
+  {
+    "name": "metadata_not_leaked",
+    "raw": [
+      {
+        "p": "disks",
+        "s": "ok",
+        "host": "LEAK-1",
+        "r": [
+          {
+            "media": "LEAK-2",
+            "health": "LEAK-3",
+            "size": 100,
+            "SerialNumber": "LEAK-4",
+            "FriendlyName": "LEAK-5"
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "absent": [
+      "LEAK"
+    ],
+    "expect": {
+      "storage.0.kind": "unknown",
+      "storage.0.health": "unknown"
+    }
+  },
+  {
+    "name": "temperature_missing",
+    "raw": [
+      {
+        "p": "disks",
+        "s": "ok",
+        "r": [
+          {
+            "media": "HDD",
+            "health": "Healthy",
+            "size": 100,
+            "tempC": null
+          },
+          {
+            "media": "HDD",
+            "health": "Healthy",
+            "size": 100
+          }
+        ]
+      }
+    ],
+    "cards": 2,
+    "expect": {
+      "storage.0.temp_c": null,
+      "storage.1.temp_c": null
+    }
+  },
+  {
+    "name": "temperature_zero_or_implausible",
+    "raw": [
+      {
+        "p": "disks",
+        "s": "ok",
+        "r": [
+          {
+            "size": 100,
+            "tempC": 0
+          },
+          {
+            "size": 100,
+            "tempC": 255
+          },
+          {
+            "size": 100,
+            "tempC": -5
+          }
+        ]
+      }
+    ],
+    "cards": 3,
+    "expect": {
+      "storage.0.temp_c": null,
+      "storage.1.temp_c": null,
+      "storage.2.temp_c": null
+    }
+  },
+  {
+    "name": "cpu_load_null",
+    "raw": [
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": null,
+            "logical": 8
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "cpu.load_pct": null,
+      "cpu.logical_processors": 8
+    }
+  },
+  {
+    "name": "cpu_two_sockets_weighted",
+    "raw": [
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": 80,
+            "logical": 8
+          },
+          {
+            "load": 20,
+            "logical": 24
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "cpu.load_pct": 35,
+      "cpu.logical_processors": 32
+    }
+  },
+  {
+    "name": "cpu_one_socket_null",
+    "raw": [
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": 80,
+            "logical": 8
+          },
+          {
+            "load": null,
+            "logical": 8
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "cpu.load_pct": null,
+      "cpu.logical_processors": 16
+    }
+  },
+  {
+    "name": "negative_capacity",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "fixed",
+            "size": -100,
+            "free": -1
+          }
+        ]
+      },
+      {
+        "p": "memory",
+        "s": "ok",
+        "r": [
+          {
+            "freeKiB": -1,
+            "totalKiB": 100
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.total_bytes": null,
+      "memory.total_bytes": 102400,
+      "memory.free_bytes": null
+    }
+  },
+  {
+    "name": "free_exceeds_total",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "fixed",
+            "size": 100,
+            "free": 101
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.total_bytes": 100,
+      "storage.0.free_bytes": null,
+      "storage.0.used_pct": null
+    }
+  },
+  {
+    "name": "removable_without_media",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "removable",
+            "size": 0,
+            "free": 0
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.kind": "removable",
+      "storage.0.total_bytes": null
+    }
+  },
+  {
+    "name": "wrong_enum_values_and_types",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": [
+              "fixed"
+            ],
+            "size": 100,
+            "free": 1
+          }
+        ]
+      },
+      {
+        "p": "disks",
+        "s": "ok",
+        "r": [
+          {
+            "media": "Quantum",
+            "health": 7,
+            "size": 100
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.kind": "unknown",
+      "storage.0.health": "unknown"
+    }
+  },
+  {
+    "name": "string_and_bool_numbers_rejected",
+    "raw": [
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "fixed",
+            "size": "100",
+            "free": true
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "storage.0.total_bytes": null,
+      "storage.0.free_bytes": null
+    }
+  },
+  {
+    "name": "unsupported_provider",
+    "raw": [
+      {
+        "p": "disks",
+        "s": "unsupported",
+        "r": []
+      },
+      {
+        "p": "volumes",
+        "s": "ok",
+        "r": [
+          {
+            "kind": "fixed",
+            "size": 100,
+            "free": 50
+          }
+        ]
+      }
+    ],
+    "cards": 1,
+    "expect": {
+      "providers.disks": "unsupported",
+      "storage.0.scope": "logical"
+    }
+  },
+  {
+    "name": "error_rows_ignored",
+    "raw": [
+      {
+        "p": "disks",
+        "s": "error",
+        "r": [
+          {
+            "media": "SSD",
+            "size": 100
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "providers.disks": "error"
+    }
+  },
+  {
+    "name": "stale_snapshot",
+    "raw": [
+      {
+        "p": "meta",
+        "s": "ok",
+        "r": [
+          {
+            "t": 800
+          }
+        ]
+      },
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": 5,
+            "logical": 4
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "stale": true,
+      "collected_at": 800,
+      "cpu.load_pct": 5
+    }
+  },
+  {
+    "name": "future_timestamp",
+    "raw": [
+      {
+        "p": "meta",
+        "s": "ok",
+        "r": [
+          {
+            "t": 5000
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "stale": true
+    }
+  },
+  {
+    "name": "remote_record_ignored",
+    "raw": [
+      {
+        "p": "remote",
+        "s": "ok",
+        "r": [
+          {
+            "host": "LEAK",
+            "size": 100
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "absent": [
+      "LEAK"
+    ],
+    "expect": {
+      "providers.volumes": "missing"
+    }
+  },
+  {
+    "name": "duplicate_provider_first_wins",
+    "raw": [
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": 10,
+            "logical": 4
+          }
+        ]
+      },
+      {
+        "p": "cpu",
+        "s": "ok",
+        "r": [
+          {
+            "load": 99,
+            "logical": 4
+          }
+        ]
+      }
+    ],
+    "cards": 0,
+    "expect": {
+      "cpu.load_pct": 10
+    }
+  }
+]
